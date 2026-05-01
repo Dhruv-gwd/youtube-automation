@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Video Generator</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #0f0f0f;
+      color: #ffffff;
+      font-family: Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .panel {
+      background: #1a1a1a;
+      border: 1px solid #333;
+      border-radius: 16px;
+      padding: 40px;
+      width: 500px;
+      text-align: center;
+    }
+    h1 { font-size: 24px; margin-bottom: 8px; color: #ff4444; }
+    p { color: #888; margin-bottom: 30px; font-size: 14px; }
+    label { display: block; text-align: left; margin-bottom: 8px; font-size: 14px; color: #aaa; }
+    .genre-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .genre-btn {
+      background: #2a2a2a;
+      border: 2px solid #333;
+      border-radius: 10px;
+      color: #fff;
+      padding: 12px;
+      cursor: pointer;
+      font-size: 14px;
+      transition: all 0.2s;
+    }
+    .genre-btn:hover { border-color: #ff4444; background: #3a1a1a; }
+    .genre-btn.selected { border-color: #ff4444; background: #ff4444; }
+    .custom-input {
+      width: 100%;
+      background: #2a2a2a;
+      border: 2px solid #333;
+      border-radius: 10px;
+      color: #fff;
+      padding: 12px;
+      font-size: 14px;
+      margin-bottom: 20px;
+      outline: none;
+    }
+    .custom-input:focus { border-color: #ff4444; }
+    .selected-display {
+      margin-bottom: 15px;
+      font-size: 14px;
+      color: #ff4444;
+      min-height: 20px;
+    }
+    .generate-btn {
+      width: 100%;
+      background: #ff4444;
+      border: none;
+      border-radius: 10px;
+      color: #fff;
+      padding: 16px;
+      font-size: 18px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .generate-btn:hover { background: #cc3333; }
+    .generate-btn:disabled { background: #555; cursor: not-allowed; }
+    .status {
+      margin-top: 20px;
+      padding: 15px;
+      border-radius: 10px;
+      font-size: 14px;
+      display: none;
+    }
+    .status.running {
+      background: #1a3a1a;
+      border: 1px solid #2a6a2a;
+      color: #4aaa4a;
+      display: block;
+    }
+    .status.done {
+      background: #1a2a3a;
+      border: 1px solid #2a4a6a;
+      color: #4a8aaa;
+      display: block;
+    }
+    .status.error {
+      background: #3a1a1a;
+      border: 1px solid #6a2a2a;
+      color: #aa4a4a;
+      display: block;
+    }
+    .spinner {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border: 2px solid #4aaa4a;
+      border-top: 2px solid transparent;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <div class="panel">
+    <h1>🎬 Video Generator</h1>
+    <p>Pick a genre and generate a YouTube Short automatically</p>
+
+    <label>Pick a genre</label>
+    <div class="genre-grid">
+      <button class="genre-btn" onclick="selectGenre(this, 'True Crime Murder Mystery')">🔪 True Crime</button>
+      <button class="genre-btn" onclick="selectGenre(this, 'Space Anomaly Discovery')">🚀 Space</button>
+      <button class="genre-btn" onclick="selectGenre(this, 'Ancient Civilization Secret')">🏛️ Ancient History</button>
+      <button class="genre-btn" onclick="selectGenre(this, 'Paranormal Investigation')">👻 Paranormal</button>
+      <button class="genre-btn" onclick="selectGenre(this, 'Psychology Mind Experiment')">🧠 Psychology</button>
+      <button class="genre-btn" onclick="selectGenre(this, 'Animal Superpower Facts')">🐾 Animals</button>
+      <button class="genre-btn" onclick="selectGenre(this, 'Historical Conspiracy')">📜 History</button>
+      <button class="genre-btn" onclick="selectGenre(this, 'Survival Extreme Story')">⚡ Survival</button>
+      <button class="genre-btn" onclick="selectGenre(this, 'Medical Mystery Case')">🏥 Medical</button>
+      <button class="genre-btn" onclick="selectGenre(this, 'Famous Disappearance Case')">🔍 Disappearance</button>
+    </div>
+
+    <div class="selected-display" id="selectedDisplay">No genre selected</div>
+
+    <label>Or type your own genre</label>
+    <input
+      class="custom-input"
+      type="text"
+      id="customGenre"
+      placeholder="e.g. Underwater mysteries, Celebrity scandals..."
+      oninput="setCustomGenre(this.value)"
+    />
+
+    <button class="generate-btn" id="generateBtn" onclick="generateVideo()">
+      🎬 Generate and Upload Video
+    </button>
+
+    <div class="status" id="status"></div>
+  </div>
+
+  <script>
+    let selectedGenre = '';
+
+    function selectGenre(btn, genre) {
+      document.querySelectorAll('.genre-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      selectedGenre = genre;
+      document.getElementById('selectedDisplay').textContent = 'Selected: ' + genre;
+      document.getElementById('customGenre').value = '';
+    }
+
+    function setCustomGenre(value) {
+      if (value.trim()) {
+        selectedGenre = value.trim();
+        document.querySelectorAll('.genre-btn').forEach(b => b.classList.remove('selected'));
+        document.getElementById('selectedDisplay').textContent = 'Custom: ' + value.trim();
+      }
+    }
+
+    async function generateVideo() {
+      if (!selectedGenre) {
+        alert('Please select or type a genre first!');
+        return;
+      }
+
+      const btn = document.getElementById('generateBtn');
+      const status = document.getElementById('status');
+
+      btn.disabled = true;
+      btn.textContent = 'Generating...';
+      status.className = 'status running';
+      status.innerHTML = '<span class="spinner"></span> Workflow started for: <strong>' + selectedGenre + '</strong>. This takes 3-5 minutes. Check your YouTube channel after!';
+
+      try {
+        const response = await fetch('http://localhost:5678/webhook-test/start-video', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ genre: selectedGenre })
+        });
+
+        if (response.ok) {
+          setTimeout(() => {
+            status.className = 'status done';
+            status.innerHTML = '✅ Done! Check your YouTube channel for the new video!';
+            btn.disabled = false;
+            btn.textContent = '🎬 Generate and Upload Video';
+          }, 300000);
+        } else {
+          throw new Error('Status: ' + response.status);
+        }
+      } catch(e) {
+        status.className = 'status error';
+        status.innerHTML = '❌ Error: Make sure n8n is running. ' + e.message;
+        btn.disabled = false;
+        btn.textContent = '🎬 Generate and Upload Video';
+      }
+    }
+  </script>
+</body>
+</html>
