@@ -6,7 +6,7 @@ import requests
 import random
 
 SAVE_DIR = "C:/Users/dhruv/.n8n-files"
-PEXELS_KEY = "h8veSLMEopajA4AK9tp1kFgz5EQd6XiDpcIxDvJEZhJn4uJ7ny2XOJGR"
+PEXELS_KEY = "YOUR_PEXELS_API_KEY"
 
 def run_tts(script):
     script = script.replace('"', "'").replace('\n', ' ').replace('\r', ' ')
