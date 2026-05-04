@@ -1,287 +1,144 @@
 {
-  "name": "video editor",
+  "name": "YouTube Shorts Automation",
   "nodes": [
     {
-      "parameters": {
-        "fileSelector": "C:\\Users\\dhruv\\.n8n-files\\topics_used.json",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.readWriteFile",
-      "typeVersion": 1.1,
-      "position": [
-        256,
-        -400
-      ],
-      "id": "d0dc9541-80c3-4b48-834d-ba0b3f3e679c",
-      "name": "Read/Write Files from Disk"
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "https://api.groq.com/openai/v1/chat/completions",
-        "sendHeaders": true,
-        "specifyHeaders": "json",
-        "jsonHeaders": "{\n  \"Authorization\": \"Bearer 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\",\n  \"Content-Type\": \"application/json\"\n}",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "{\n  \"model\": \"llama-3.3-70b-versatile\",\n  \"temperature\": 2.0,\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"You are a YouTube Shorts script writer. Always generate unique exciting content. Never repeat stories. Every story MUST have a complete beginning, middle and shocking conclusion.\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"={{ 'SEED: ' + Math.random().toString(36) + Date.now() + '\\n\\nGenre: ' + $('Webhook').item.json.body.genre + '\\n\\nTopics already used - NEVER repeat: ' + $('Code in JavaScript2').item.json.topics_string + '\\n\\nWrite a COMPLETE story in genre: ' + $('Webhook').item.json.body.genre + '\\n\\nSTRICT RULES:\\n- Hook: exactly 15 words - shocking question or statement\\n- Body: exactly 80 words - tell complete story with beginning middle and end\\n- The body MUST include the conclusion and final outcome of the story\\n- End the body with a shocking final sentence that concludes everything\\n- CTA: exactly 8 words\\n- Total must be around 100 words\\n- Never leave the story unfinished\\n- Image keywords must match exact visual scenes in story\\n\\nReturn ONLY this exact JSON no markdown:\\n{\\\"topic\\\": \\\"catchy title under 8 words\\\", \\\"hook\\\": \\\"shocking 15 word opener ending with question mark or exclamation\\\", \\\"body\\\": \\\"complete 80 word story with shocking conclusion at the end\\\", \\\"cta\\\": \\\"Follow for more shocking stories every day!\\\", \\\"description\\\": \\\"3 sentence YouTube description\\\", \\\"hashtags\\\": \\\"#shorts #viral #facts #mystery #trending\\\", \\\"image_keywords\\\": [\\\"specific visual scene 1\\\", \\\"specific visual scene 2\\\", \\\"specific visual scene 3\\\", \\\"specific visual scene 4\\\", \\\"specific visual scene 5\\\"]}' }}\"\n    }\n  ]\n}",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.4,
-      "position": [
-        736,
-        -400
-      ],
-      "id": "2e4ab7d2-6d76-4336-976a-3b8a116bb320",
-      "name": "HTTP Request"
-    },
-    {
-      "parameters": {
-        "jsCode": "const response = $input.first().json;\nconst text = response.choices[0].message.content;\nconst clean = text.replace(/```json|```/g, '').trim();\n\nlet parsed;\ntry {\n  parsed = JSON.parse(clean);\n} catch(e) {\n  const topicMatch = clean.match(/\"topic\":\\s*\"([^\"]+)\"/);\n  const hookMatch = clean.match(/\"hook\":\\s*\"([^\"]+)\"/);\n  const bodyMatch = clean.match(/\"body\":\\s*\"([^\"]+)\"/);\n  parsed = {\n    topic: topicMatch ? topicMatch[1] : 'Amazing Story',\n    hook: hookMatch ? hookMatch[1] : 'You will not believe what happened next',\n    body: bodyMatch ? bodyMatch[1] : 'This is an incredible story with a shocking end.',\n    cta: 'Follow for more shocking stories every day!',\n    description: 'An amazing story you need to hear.',\n    hashtags: '#shorts #viral #facts #mystery #trending',\n    image_keywords: ['mystery dark', 'dramatic scene', 'shocking moment', 'suspense', 'revelation']\n  };\n}\n\nconst keywords = parsed.image_keywords || [];\nwhile (keywords.length < 5) {\n  keywords.push(parsed.topic);\n}\n\nconst topic = (parsed.topic || 'Amazing Story').replace(/^=/, '').trim();\nconst hook = parsed.hook || '';\nconst body = parsed.body || '';\nconst cta = parsed.cta || 'Follow for more shocking stories every day!';\n\n// Build complete script - hook + body + cta all together\nconst fullScript = `${hook} ${body} ${cta}`;\n\nconsole.log('Topic:', topic);\nconsole.log('Script length:', fullScript.split(' ').length, 'words');\nconsole.log('Keywords:', keywords);\n\nconst description = `${parsed.description || ''}\\n\\n${hook}\\n\\n${body}\\n\\n${cta}\\n\\n${parsed.hashtags || '#shorts #viral'}\\n\\n-----------------------------------------\\n🔔 Subscribe for daily shocking stories!\\n👍 Like if this surprised you!\\n💬 Comment your thoughts below!\\n-----------------------------------------`;\n\nreturn [{\n  json: {\n    topic: topic,\n    script: fullScript,\n    hook: hook,\n    body: body,\n    cta: cta,\n    description: description,\n    hashtags: parsed.hashtags || '#shorts #viral #facts',\n    keyword_0: keywords[0],\n    keyword_1: keywords[1],\n    keyword_2: keywords[2],\n    keyword_3: keywords[3],\n    keyword_4: keywords[4]\n  }\n}];"
-      },
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        1008,
-        -400
-      ],
-      "id": "72498525-95c0-498e-a53c-9bb421299d30",
-      "name": "Code in JavaScript"
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "http://127.0.0.1:8765",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={\n  \"action\": \"tts\",\n  \"script\": \"={{ $('Code in JavaScript').item.json.script }}\"\n}",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.4,
-      "position": [
-        1328,
-        -400
-      ],
-      "id": "79429297-07e6-4bca-a6c9-a1e4a7b42039",
-      "name": "HTTP Request1"
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "http://127.0.0.1:8765",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={\n  \"action\": \"download_images\",\n  \"keywords\": [\n    \"={{ $('Code in JavaScript').item.json.keyword_0 }}\",\n    \"={{ $('Code in JavaScript').item.json.keyword_1 }}\",\n    \"={{ $('Code in JavaScript').item.json.keyword_2 }}\",\n    \"={{ $('Code in JavaScript').item.json.keyword_3 }}\",\n    \"={{ $('Code in JavaScript').item.json.keyword_4 }}\"\n  ],\n  \"pexels_key\": \"h8veSLMEopajA4AK9tp1kFgz5EQd6XiDpcIxDvJEZhJn4uJ7ny2XOJGR\"\n}",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.4,
-      "position": [
-        912,
-        160
-      ],
-      "id": "81e784cb-6485-498c-80ba-1deeb2623018",
-      "name": "HTTP Request4"
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "http://127.0.0.1:8765",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={\n  \"action\": \"make_video\",\n  \"topic\": \"={{ $('Code in JavaScript').item.json.topic }}\"\n}",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.4,
-      "position": [
-        1120,
-        160
-      ],
-      "id": "9446ba2c-4c5d-4e1a-9e7a-53bc4d0ec7bf",
-      "name": "HTTP Request5"
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "http://127.0.0.1:8765",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={\n  \"action\": \"upload_youtube\",\n  \"topic\": \"={{ $('Code in JavaScript').item.json.topic }}\",\n  \"description\": \"={{ $('Code in JavaScript').item.json.description.replace(/\\n/g, '\\\\n') }}\"\n}",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.4,
-      "position": [
-        1328,
-        160
-      ],
-      "id": "8583c4ad-d1ca-4167-9e7e-28a7e6e6d8d7",
-      "name": "HTTP Request6"
-    },
-    {
-      "parameters": {
-        "jsCode": "let topics = [];\n\ntry {\n  const fileNode = $('Read/Write Files from Disk').item;\n  \n  if (fileNode.json && fileNode.json.data) {\n    const content = fileNode.json.data;\n    if (typeof content === 'string') {\n      const parsed = JSON.parse(content);\n      if (Array.isArray(parsed)) topics = parsed;\n    } else if (Array.isArray(content)) {\n      topics = content;\n    }\n  }\n} catch(e) {\n  topics = [];\n}\n\ntopics = topics\n  .map(t => String(t).replace(/^=/, '').trim())\n  .filter(t => t.length > 0);\n\nreturn [{\n  json: {\n    topics_used: topics,\n    topics_string: topics.length > 0 ? topics.join(' | ') : 'none'\n  }\n}];"
-      },
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        496,
-        -400
-      ],
-      "id": "c5962bc1-55ae-4a97-baa4-59d1f891cb28",
-      "name": "Code in JavaScript2"
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "http://127.0.0.1:8765",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={\n  \"action\": \"save_topic\",\n  \"topic\": \"={{ $('Code in JavaScript').item.json.topic }}\"\n}",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.4,
-      "position": [
-        1536,
-        160
-      ],
-      "id": "f8c1b660-581f-4e08-945c-9919dc6df6c2",
-      "name": "HTTP Request2"
-    },
-    {
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
       "parameters": {
         "httpMethod": "POST",
         "path": "start-video",
         "options": {}
       },
-      "type": "n8n-nodes-base.webhook",
-      "typeVersion": 2.1,
-      "position": [
-        16,
-        -400
-      ],
-      "id": "911a1744-816b-498a-8ffb-b1bd9a67d238",
-      "name": "Webhook",
-      "webhookId": "09b207bd-b71a-4e3c-b5bf-78da977921e2"
+      "position": [16, -400]
+    },
+    {
+      "name": "Read/Write Files from Disk",
+      "type": "n8n-nodes-base.readWriteFile",
+      "parameters": {
+        "fileSelector": "C:\\Users\\YOUR_USERNAME\\.n8n-files\\topics_used.json",
+        "options": {}
+      },
+      "position": [256, -400]
+    },
+    {
+      "name": "Code in JavaScript2",
+      "type": "n8n-nodes-base.code",
+      "parameters": {
+        "jsCode": "let topics = [];\ntry {\n  const fileNode = $('Read/Write Files from Disk').item;\n  if (fileNode.json && fileNode.json.data) {\n    const content = fileNode.json.data;\n    if (typeof content === 'string') {\n      const parsed = JSON.parse(content);\n      if (Array.isArray(parsed)) topics = parsed;\n    }\n  }\n} catch(e) { topics = []; }\ntopics = topics.map(t => String(t).replace(/^=/, '').trim()).filter(t => t.length > 0);\nreturn [{ json: { topics_used: topics, topics_string: topics.length > 0 ? topics.join(' | ') : 'none' } }];"
+      },
+      "position": [496, -400]
+    },
+    {
+      "name": "HTTP Request - Groq AI",
+      "type": "n8n-nodes-base.httpRequest",
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "sendHeaders": true,
+        "specifyHeaders": "json",
+        "jsonHeaders": "{\n  \"Authorization\": \"Bearer YOUR_GROQ_API_KEY\",\n  \"Content-Type\": \"application/json\"\n}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"model\": \"llama-3.3-70b-versatile\",\n  \"temperature\": 2.0,\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"You are a YouTube Shorts script writer. Always generate unique exciting content. Never repeat stories.\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"={{ 'SEED: ' + Math.random().toString(36) + Date.now() + 'Genre: ' + $('Webhook').item.json.body.genre + ' Topics used: ' + $('Code in JavaScript2').item.json.topics_string + ' Write a complete unique story. Return ONLY JSON: {topic, hook, body, cta, description, hashtags, image_keywords[5]}' }}\"\n    }\n  ]\n}"
+      },
+      "position": [736, -400]
+    },
+    {
+      "name": "Code in JavaScript - Extract Script",
+      "type": "n8n-nodes-base.code",
+      "parameters": {
+        "jsCode": "const response = $input.first().json;\nconst text = response.choices[0].message.content;\nconst clean = text.replace(/```json|```/g, '').trim();\nlet parsed;\ntry { parsed = JSON.parse(clean); } catch(e) { parsed = { topic: 'Amazing Story', hook: 'You will not believe this', body: 'An incredible story.', cta: 'Follow for more!', image_keywords: ['mystery','dark','dramatic','suspense','story'] }; }\nconst keywords = parsed.image_keywords || [];\nwhile (keywords.length < 5) keywords.push(parsed.topic);\nconst topic = (parsed.topic || 'Amazing Story').replace(/^=/, '').trim();\nconst fullScript = `${parsed.hook} ${parsed.body} ${parsed.cta}`;\nreturn [{ json: { topic, script: fullScript, hook: parsed.hook, body: parsed.body, cta: parsed.cta, description: parsed.description || '', hashtags: parsed.hashtags || '#shorts', keyword_0: keywords[0], keyword_1: keywords[1], keyword_2: keywords[2], keyword_3: keywords[3], keyword_4: keywords[4] } }];"
+      },
+      "position": [1008, -400]
+    },
+    {
+      "name": "HTTP Request - TTS Voiceover",
+      "type": "n8n-nodes-base.httpRequest",
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8765",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={ \"action\": \"tts\", \"script\": \"={{ $('Code in JavaScript - Extract Script').item.json.script }}\" }"
+      },
+      "position": [1328, -400]
+    },
+    {
+      "name": "HTTP Request - Download Images",
+      "type": "n8n-nodes-base.httpRequest",
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8765",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={ \"action\": \"download_images\", \"keywords\": [\"={{ $('Code in JavaScript - Extract Script').item.json.keyword_0 }}\", \"={{ $('Code in JavaScript - Extract Script').item.json.keyword_1 }}\", \"={{ $('Code in JavaScript - Extract Script').item.json.keyword_2 }}\", \"={{ $('Code in JavaScript - Extract Script').item.json.keyword_3 }}\", \"={{ $('Code in JavaScript - Extract Script').item.json.keyword_4 }}\"], \"pexels_key\": \"YOUR_PEXELS_API_KEY\" }"
+      },
+      "position": [912, 160]
+    },
+    {
+      "name": "HTTP Request - Make Video",
+      "type": "n8n-nodes-base.httpRequest",
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8765",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={ \"action\": \"make_video\", \"topic\": \"={{ $('Code in JavaScript - Extract Script').item.json.topic }}\" }"
+      },
+      "position": [1120, 160]
+    },
+    {
+      "name": "HTTP Request - Upload YouTube",
+      "type": "n8n-nodes-base.httpRequest",
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8765",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={ \"action\": \"upload_youtube\", \"topic\": \"={{ $('Code in JavaScript - Extract Script').item.json.topic }}\", \"description\": \"={{ $('Code in JavaScript - Extract Script').item.json.description }}\" }"
+      },
+      "position": [1328, 160]
+    },
+    {
+      "name": "HTTP Request - Save Topic",
+      "type": "n8n-nodes-base.httpRequest",
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8765",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={ \"action\": \"save_topic\", \"topic\": \"={{ $('Code in JavaScript - Extract Script').item.json.topic }}\" }"
+      },
+      "position": [1536, 160]
     }
   ],
-  "pinData": {},
   "connections": {
+    "Webhook": {
+      "main": [[{ "node": "Read/Write Files from Disk", "type": "main", "index": 0 }]]
+    },
     "Read/Write Files from Disk": {
-      "main": [
-        [
-          {
-            "node": "Code in JavaScript2",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "HTTP Request": {
-      "main": [
-        [
-          {
-            "node": "Code in JavaScript",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Code in JavaScript": {
-      "main": [
-        [
-          {
-            "node": "HTTP Request1",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "HTTP Request1": {
-      "main": [
-        [
-          {
-            "node": "HTTP Request4",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "HTTP Request4": {
-      "main": [
-        [
-          {
-            "node": "HTTP Request5",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "HTTP Request5": {
-      "main": [
-        [
-          {
-            "node": "HTTP Request6",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+      "main": [[{ "node": "Code in JavaScript2", "type": "main", "index": 0 }]]
     },
     "Code in JavaScript2": {
-      "main": [
-        [
-          {
-            "node": "HTTP Request",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+      "main": [[{ "node": "HTTP Request - Groq AI", "type": "main", "index": 0 }]]
     },
-    "HTTP Request6": {
-      "main": [
-        [
-          {
-            "node": "HTTP Request2",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+    "HTTP Request - Groq AI": {
+      "main": [[{ "node": "Code in JavaScript - Extract Script", "type": "main", "index": 0 }]]
     },
-    "Webhook": {
-      "main": [
-        [
-          {
-            "node": "Read/Write Files from Disk",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+    "Code in JavaScript - Extract Script": {
+      "main": [[{ "node": "HTTP Request - TTS Voiceover", "type": "main", "index": 0 }]]
+    },
+    "HTTP Request - TTS Voiceover": {
+      "main": [[{ "node": "HTTP Request - Download Images", "type": "main", "index": 0 }]]
+    },
+    "HTTP Request - Download Images": {
+      "main": [[{ "node": "HTTP Request - Make Video", "type": "main", "index": 0 }]]
+    },
+    "HTTP Request - Make Video": {
+      "main": [[{ "node": "HTTP Request - Upload YouTube", "type": "main", "index": 0 }]]
+    },
+    "HTTP Request - Upload YouTube": {
+      "main": [[{ "node": "HTTP Request - Save Topic", "type": "main", "index": 0 }]]
     }
-  },
-  "active": false,
-  "settings": {
-    "executionOrder": "v1",
-    "binaryMode": "separate",
-    "availableInMCP": false
-  },
-  "versionId": "bc87ed81-4ccf-40dc-99d8-265d70d2d09b",
-  "meta": {
-    "templateCredsSetupCompleted": true,
-    "instanceId": "f9fc69e31bfb4741d224e3c1e0dc7514813b9f952713975ceb25e5dbe64921d1"
-  },
-  "id": "JQidSVwKQqCHCII9",
-  "tags": []
+  }
 }
