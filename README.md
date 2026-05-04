@@ -65,6 +65,24 @@ Fully automated YouTube Shorts generator that creates and uploads unique videos 
 \---
 
 
+## 🔄 n8n Workflow
+
+Import `workflow-template.json` into n8n and replace these placeholders:
+- `YOUR_GROQ_API_KEY` → your key from console.groq.com
+- `YOUR_PEXELS_API_KEY` → your key from pexels.com/api
+- `YOUR_USERNAME` → your Windows username
+
+![Workflow](workflow-screenshot.png)
+
+### Workflow Flow
+```
+Webhook → Read Topics File → Code (parse topics)
+→ Groq AI (generate script) → Code (extract data)
+→ Edge TTS (voiceover) → Download Images (Pexels)
+→ Assemble Video (FFmpeg) → Upload YouTube
+→ Save Topic (prevent repeats)
+```
+
 
 \## 📁 Project Structure
 
